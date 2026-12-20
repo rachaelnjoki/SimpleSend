@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SimpleSpend – Income and Expense Tracker</title>
+<meta name="claude:search" content="SimpleSpend is a web app for recording income and expenses and seeing your balance at a glance. You add transactions, filter them by month or type, and see spending by category. It looks like a clean personal finance ledger. Built as a collaborative Moringa School capstone project.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#EEF3F1; --surface:#FFFFFF; --ink:#13231D; --muted:#5B6B64; --line:#D5DFDA;
+  --in:#1B7F55; --in-soft:#DDF0E7; --out:#B8402B; --out-soft:#F7E3DE; --accent:#13231D; --on-accent:#FFFFFF;
+  --display:"Bricolage Grotesque","Segoe UI",sans-serif; --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#0F1B16; --surface:#16261F; --ink:#E6F0EB; --muted:#9BB0A6; --line:#294136;
+  --in:#4FC58B; --in-soft:#1B3A2D; --out:#F0816B; --out-soft:#3F211B; --accent:#E6F0EB; --on-accent:#0F1B16;}}
+:root[data-theme="dark"]{color-scheme:dark; --bg:#0F1B16; --surface:#16261F; --ink:#E6F0EB; --muted:#9BB0A6; --line:#294136;
+  --in:#4FC58B; --in-soft:#1B3A2D; --out:#F0816B; --out-soft:#3F211B; --accent:#E6F0EB; --on-accent:#0F1B16;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 56px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+h1{font:700 28px/1 var(--display);margin:0;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);font-size:14px}
+h2{font:700 18px/1.2 var(--display);margin:0 0 14px}
+.balance{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px 24px}
+.balance small{color:var(--muted);font-size:14px}
+.big{font:700 clamp(40px,9vw,68px)/1.05 var(--display);letter-spacing:-.03em;margin:4px 0 18px;overflow-wrap:anywhere}
+.big.neg{color:var(--out)}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}
+.split i{display:block;height:100%;transition:width .35s}
+.split .a{background:var(--in)}.split .b{background:var(--out)}
+.totals{display:flex;gap:28px;margin-top:14px;flex-wrap:wrap}
+.totals b{display:block;font:700 20px var(--display)}
+.totals .i b{color:var(--in)}.totals .o b{color:var(--out)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;margin-top:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:14px}
+.seg button{border:0;background:none;color:var(--muted);font:600 14px var(--body);padding:9px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+input,select{width:100%;font:400 16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 11px;margin-bottom:12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{width:100%;border:0;background:var(--accent);color:var(--on-accent);font:600 16px var(--body);padding:12px;border-radius:8px;cursor:pointer}
+.err{color:var(--out);font-size:13px;min-height:18px;margin:-4px 0 8px}
+.filters{display:flex;gap:10px;margin-bottom:12px}
+.filters select{margin:0}
+ul{list-style:none;margin:0;padding:0}
+li.tx{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+li.tx:first-child{border-top:0}
+.tx .t{font-weight:600;overflow-wrap:anywhere}.tx .m{font-size:13px;color:var(--muted)}
+.amt{font:700 16px var(--display);white-space:nowrap}.amt.in{color:var(--in)}.amt.out{color:var(--out)}
+.del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:6px;border-radius:6px}
+.del:hover{color:var(--out)}
+.cat{margin-bottom:12px}
+.cat div:first-child{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--out);border-radius:4px}
+.empty{color:var(--muted);padding:8px 0}
+.empty button{margin-top:10px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px var(--body);padding:8px 12px;border-radius:8px;cursor:pointer}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+.wide{margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SimpleSpend</h1>
+    <p>Record what comes in and what goes out.</p>
+  </header>
+
+  <section class="balance" aria-label="Balance">
+    <small>Balance for <span id="period">all time</span></small>
+    <div class="big" id="bal">KES 0</div>
+    <div class="split" aria-hidden="true"><i class="a" id="barIn" style="width:50%"></i><i class="b" id="barOut" style="width:50%"></i></div>
+    <div class="totals">
+      <div class="i"><small>Income</small><b id="tin">KES 0</b></div>
+      <div class="o"><small>Expenses</small><b id="tout">KES 0</b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="Add transaction">
+      <h2>Add a transaction</h2>
+      <div class="seg" role="group" aria-label="Transaction type">
+        <button type="button" id="bExp" aria-pressed="true">Expense</button>
+        <button type="button" id="bInc" aria-pressed="false">Income</button>
+      </div>
+      <label for="desc">Description</label>
+      <input id="desc" maxlength="60" placeholder="e.g. Matatu fare" autocomplete="off">
+      <div class="row2">
+        <div><label for="amount">Amount (KES)</label><input id="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        <div><label for="date">Date</label><input id="date" type="date"></div>
+      </div>
+      <label for="cat">Category</label>
+      <select id="cat"></select>
+      <div class="err" id="err" role="alert"></div>
+      <button class="primary" id="add" type="button">Add expense</button>
+    </section>
+
+    <section class="panel" aria-label="Transactions">
+      <h2>Transactions</h2>
+      <div class="filters">
+        <select id="fMonth" aria-label="Filter by month"></select>
+        <select id="fType" aria-label="Filter by type"><option value="all">All</option><option value="income">Income</option><option value="expense">Expenses</option></select>
+      </div>
+      <ul id="list"></ul>
+    </section>
+  </div>
+
+  <section class="panel wide" aria-label="Spending by category">
+    <h2>Where the money went</h2>
+    <div id="cats"></div>
+  </section>
+
+  <footer>SimpleSpend is a collaborative Moringa School capstone project. Your records stay in this browser.</footer>
+</div>
+
+<script>
+(function(){
+  var KEY="simplespend:v1";
+  var CATS={expense:["Food","Transport","Rent","Utilities","Airtime and data","Health","Education","Shopping","Other"],income:["Salary","Business","Gift","Other income"]};
+  var type="expense", tx=[];
+  var $=function(id){return document.getElementById(id)};
+  function load(){try{var r=localStorage.getItem(KEY);tx=r?JSON.parse(r):[];if(!Array.isArray(tx))tx=[]}catch(e){tx=[]}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){}}
+  function kes(n){return "KES "+Math.round(n).toLocaleString("en-KE")}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function mlabel(m){var p=m.split("-");return new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  function fillCats(){
+    $("cat").innerHTML=CATS[type].map(function(c){return "<option>"+c+"</option>"}).join("");
+    $("bExp").setAttribute("aria-pressed",type==="expense");
+    $("bInc").setAttribute("aria-pressed",type==="income");
+    $("add").textContent=type==="expense"?"Add expense":"Add income";
+  }
+  function fillMonths(){
+    var cur=$("fMonth").value||"all";
+    var ms={};tx.forEach(function(t){ms[t.date.slice(0,7)]=1});
+    var keys=Object.keys(ms).sort().reverse();
+    $("fMonth").innerHTML='<option value="all">All time</option>'+keys.map(function(m){return '<option value="'+m+'">'+mlabel(m)+'</option>'}).join("");
+    $("fMonth").value=keys.indexOf(cur)>-1||cur==="all"?cur:"all";
+  }
+  function render(){
+    fillMonths();
+    var m=$("fMonth").value,f=$("fType").value;
+    var inMonth=tx.filter(function(t){return m==="all"||t.date.slice(0,7)===m});
+    var inc=0,out=0,byCat={};
+    inMonth.forEach(function(t){if(t.type==="income")inc+=t.amount;else{out+=t.amount;byCat[t.cat]=(byCat[t.cat]||0)+t.amount}});
+    var bal=inc-out;
+    $("period").textContent=m==="all"?"all time":mlabel(m);
+    $("bal").textContent=(bal<0?"-":"")+kes(Math.abs(bal));
+    $("bal").className="big"+(bal<0?" neg":"");
+    $("tin").textContent=kes(inc);$("tout").textContent=kes(out);
+    var tot=inc+out;
+    $("barIn").style.width=(tot?inc/tot*100:50)+"%";$("barOut").style.width=(tot?out/tot*100:50)+"%";
+
+    var shown=inMonth.filter(function(t){return f==="all"||t.type===f}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id});
+    if(!shown.length){
+      $("list").innerHTML='<li class="empty">'+(tx.length?"Nothing matches these filters.":"No transactions yet. Add your first one on the left.")+(tx.length?"":'<br><button type="button" id="sample">Load sample data</button>')+'</li>';
+      var s=$("sample");if(s)s.onclick=sample;
+    }else{
+      $("list").innerHTML=shown.map(function(t){
+        return '<li class="tx"><div><div class="t">'+esc(t.desc)+'</div><div class="m">'+esc(t.cat)+' · '+new Date(t.date+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+'</div></div>'+
+        '<div class="amt '+(t.type==="income"?"in":"out")+'">'+(t.type==="income"?"+":"-")+kes(t.amount)+'</div>'+
+        '<button class="del" type="button" data-id="'+t.id+'" aria-label="Delete '+esc(t.desc)+'">Delete</button></li>';
+      }).join("");
+    }
+    var keys=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a]});
+    $("cats").innerHTML=keys.length?keys.map(function(k){
+      var p=byCat[k]/out*100;
+      return '<div class="cat"><div><span>'+esc(k)+'</span><span>'+kes(byCat[k])+' ('+Math.round(p)+'%)</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>';
+    }).join(""):'<div class="empty">Expenses you add will be grouped by category here.</div>';
+  }
+  function add(){
+    var d=$("desc").value.trim(),a=parseFloat($("amount").value),dt=$("date").value;
+    if(!d){$("err").textContent="Enter a description.";$("desc").focus();return}
+    if(!(a>0)){$("err").textContent="Enter an amount greater than zero.";$("amount").focus();return}
+    if(!dt){$("err").textContent="Choose a date.";$("date").focus();return}
+    $("err").textContent="";
+    tx.push({id:Date.now(),type:type,desc:d,amount:a,date:dt,cat:$("cat").value});
+    save();$("desc").value="";$("amount").value="";$("desc").focus();render();
+  }
+  function sample(){
+    var d=new Date(),y=d.getFullYear(),mo=String(d.getMonth()+1).padStart(2,"0"),id=Date.now();
+    [["income","Monthly salary",85000,"01","Salary"],["expense","Rent",25000,"02","Rent"],["expense","Groceries",6400,"05","Food"],["expense","Matatu fares",2300,"06","Transport"],["expense","Airtime and data",1500,"08","Airtime and data"],["income","Consulting payment",15000,"10","Business"],["expense","Electricity tokens",2000,"11","Utilities"]]
+    .forEach(function(r,i){tx.push({id:id+i,type:r[0],desc:r[1],amount:r[2],date:y+"-"+mo+"-"+r[3],cat:r[4]})});
+    save();render();
+  }
+  $("bExp").onclick=function(){type="expense";fillCats()};
+  $("bInc").onclick=function(){type="income";fillCats()};
+  $("add").onclick=add;
+  $("amount").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+  $("fMonth").onchange=render;$("fType").onchange=render;
+  $("list").addEventListener("click",function(e){
+    var b=e.target.closest(".del");if(!b)return;
+    var id=+b.getAttribute("data-id");tx=tx.filter(function(t){return t.id!==id});save();render();
+  });
+  $("date").value=today();
+  load();fillCats();render();
+})();
+</script>
+</body>
+</html>
